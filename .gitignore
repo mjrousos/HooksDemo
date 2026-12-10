@@ -13,3 +13,6 @@ Thumbs.db
 
 # Node (in case plugins use npm)
 node_modules/
+
+# Prompt-logger demo output (including sessions in subdirectories)
+**/.copilot/user-prompts.jsonl

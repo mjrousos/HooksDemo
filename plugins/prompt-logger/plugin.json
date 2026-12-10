@@ -1,0 +1,10 @@
+{
+  "name": "prompt-logger",
+  "description": "Log submitted user prompts separately from harness-added model context using a userPromptSubmitted hook.",
+  "version": "0.1.0",
+  "author": {
+    "name": "mjrousos"
+  },
+  "keywords": ["hooks", "prompts", "logging"],
+  "hooks": "hooks.json"
+}
