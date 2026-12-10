@@ -87,6 +87,54 @@ code, not a successful-looking empty log entry. This is a logging demo,
 not an enforcement hook that guarantees a prompt cannot proceed if logging
 fails.
 
+## Comparing the hook log with OpenTelemetry (OTel)
+
+The hook log answers **"What request did the user submit?"** Model-input
+content captured by OTel answers **"What input did the model receive?"**
+Those are different boundaries: the harness can add context to a submitted
+request before sending it to the model.
+
+| What is recorded | This plugin | OTel |
+| --- | --- | --- |
+| Submitted prompt | The `prompt` supplied to `userPromptSubmitted`, preserved as received. | Model-input capture can contain the submitted text together with harness-added context. |
+| Harness-added context | Not collected separately or reconstructed by this plugin. | With content capture enabled, model-facing input can include system instructions and contextual reminders. |
+| Metadata | Submission `sessionId`, `timestamp`, and `cwd`, plus the event name. | Traces and metrics include model names, token counts, durations, costs, and errors. |
+| Responses and tool activity | Not collected. | Available according to the enabled content-capture classes; metadata is exported without content capture. |
+| Output | Local JSONL file; no OTel configuration required. | Configured OTel exporter; prompt content is off by default. |
+
+### Example: the same request at two boundaries
+
+For this submitted request, the hook log's `prompt` field would contain:
+
+```json
+{
+  "prompt": "Besides settings OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT to true, is anything else needed to capture Copilot requests in telemetry?"
+}
+```
+
+Only the `prompt` field is shown above; the actual log entry also includes
+the event name and submission metadata.
+
+Here is the supplied OTel model-input content example, with its literal
+`\n` escapes retained (this is a content excerpt, not a complete OTel record):
+
+```text
+<current_datetime>2026-12-10T09:42:14.675-05:00</current_datetime>\n\n<tools_changed_notice>\nThe model has been switched from gpt-6-luna to gpt-6.2-sol.\n</tools_changed_notice>\n\nBesides settings OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT to true, is anything else needed to capture Copilot requests in telemetry?\n\n<system_reminder>\n<lsp_servers>\nLSP language servers tracked this session (used by the `lsp` code-intelligence tool):\n- lsp-typescript (server: typescript) — ready\n- lsp-csharp (server: csharp) — ready\n\nEach server's id above is also a `read_agent` agent id. Call `read_agent` with that id (e.g. `read_agent lsp-typescript`, optionally with `wait: true`) to read the server's log — startup progress, forwarded server messages, and any errors. If an `lsp` tool operation fails, returns empty results, or is slow, check the corresponding server here first: a server that is still initializing or has `failed` status explains the failure, and its log usually contains the underlying cause.\n</lsp_servers>\n</system_reminder>
+```
+
+In this example, the question is the user-submitted text. The
+`current_datetime`, `tools_changed_notice`, and `system_reminder` blocks
+are harness-added context, not additional user requests. The datetime
+block is also distinct from the hook event's `timestamp` metadata.
+These blocks illustrate context added around a request; they are not the
+entire system prompt, and their presence and format can vary.
+
+Keep the hook's submission record alongside model-input telemetry when you
+need both views. Do not recover the user request by stripping XML-like tags
+from OTel content: the wrapper format can change, and a user can intentionally
+submit text containing those same tags. This plugin does not filter such text;
+it records whatever the submission hook supplies as `prompt`.
+
 ## Log location
 
 By default, the log is `.copilot/user-prompts.jsonl` **under the `cwd` in the
