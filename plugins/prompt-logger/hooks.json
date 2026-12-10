@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "bash": "node \"$COPILOT_PLUGIN_ROOT/scripts/log-prompt.cjs\"",
+        "powershell": "node (Join-Path $env:COPILOT_PLUGIN_ROOT 'scripts\\log-prompt.cjs'); exit $LASTEXITCODE",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
